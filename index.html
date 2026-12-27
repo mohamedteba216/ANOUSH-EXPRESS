@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>أنوش إكسبريس — شعار 3D</title>
+<style>
+  :root {
+    --gold: #C9922F;
+    --gold-dark: #A8741C;
+    --beige: #FBF6EE;
+    --cream: #F3EAD9;
+    --brown: #3B2A1A;
+    --olive: #5E6B3A;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: radial-gradient(circle at 50% 40%, #FFFFFF 0%, var(--beige) 55%, var(--cream) 100%);
+    font-family: "Cairo", "Tajawal", system-ui, sans-serif;
+    color: var(--brown);
+    overflow: hidden;
+  }
+  #stage { position: fixed; inset: 0; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+  .caption {
+    position: fixed;
+    bottom: 28px;
+    left: 0; right: 0;
+    text-align: center;
+    pointer-events: none;
+  }
+  .caption h1 { font-size: 1.4rem; color: var(--brown); font-weight: 700; }
+  .caption p { font-size: 0.95rem; color: var(--olive); margin-top: 6px; }
+  .controls {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    display: flex;
+    gap: 8px;
+  }
+  .controls button {
+    background: var(--gold);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .controls button:hover { background: var(--gold-dark); }
+</style>
+</head>
+<body>
+
+<div id="stage"></div>
+
+<div class="controls">
+  <button id="toggleSpin">إيقاف الدوران</button>
+  <button id="toggleBg">خلفية غامقة</button>
+</div>
+
+<div class="caption">
+  <h1>أنوش إكسبريس</h1>
+  <p>اسحب بالماوس أو بالإصبع لتحريك الشعار</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  const stage = document.getElementById('stage');
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 7);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  stage.appendChild(renderer.domElement);
+
+  // Lights for a warm gold look
+  scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+  const key = new THREE.DirectionalLight(0xfff4e0, 1.0);
+  key.position.set(3, 4, 5);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.5);
+  rim.position.set(-4, -2, -3);
+  scene.add(rim);
+
+  // Metallic gold material
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xC9922F,
+    metalness: 0.85,
+    roughness: 0.28
+  });
+  const goldDarkMat = new THREE.MeshStandardMaterial({
+    color: 0xA8741C,
+    metalness: 0.9,
+    roughness: 0.35
+  });
+
+  // Emblem group
+  const emblem = new THREE.Group();
+  scene.add(emblem);
+
+  // Main coin body
+  const coin = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 0.28, 96), goldMat);
+  coin.rotation.x = Math.PI / 2;
+  emblem.add(coin);
+
+  // Raised rim
+  const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.09, 24, 128), goldDarkMat);
+  rimMesh.position.z = 0.14;
+  emblem.add(rimMesh);
+  const rimMeshBack = rimMesh.clone();
+  rimMeshBack.position.z = -0.14;
+  emblem.add(rimMeshBack);
+
+  // Inner face with text texture (front and back)
+  function makeFaceTexture(lines) {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 1024;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#FBF6EE';
+    ctx.fillRect(0, 0, 1024, 1024);
+
+    // soft inner ring
+    ctx.strokeStyle = '#C9922F';
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.arc(512, 512, 430, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#3B2A1A';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.direction = 'rtl';
+    lines.forEach(function (l) {
+      ctx.font = l.font;
+      ctx.fillStyle = l.color;
+      ctx.fillText(l.text, 512, l.y);
+    });
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.anisotropy = 8;
+    return tex;
+  }
+
+  const frontTex = makeFaceTexture([
+    { text: 'أنوش', font: 'bold 260px Cairo, Tajawal, sans-serif', color: '#3B2A1A', y: 470 },
+    { text: 'إكسبريس', font: '600 120px Cairo, Tajawal, sans-serif', color: '#A8741C', y: 680 }
+  ]);
+  const backTex = makeFaceTexture([
+    { text: 'عم سمسم', font: 'bold 200px Cairo, Tajawal, sans-serif', color: '#5E6B3A', y: 470 },
+    { text: 'متجرك الشامل أونلاين', font: '500 80px Cairo, Tajawal, sans-serif', color: '#3B2A1A', y: 650 }
+  ]);
+
+  const faceGeo = new THREE.CircleGeometry(1.72, 96);
+  const front = new THREE.Mesh(faceGeo, new THREE.MeshStandardMaterial({ map: frontTex, metalness: 0.2, roughness: 0.6 }));
+  front.position.z = 0.142;
+  emblem.add(front);
+
+  const back = new THREE.Mesh(faceGeo, new THREE.MeshStandardMaterial({ map: backTex, metalness: 0.2, roughness: 0.6 }));
+  back.rotation.y = Math.PI;
+  back.position.z = -0.142;
+  emblem.add(back);
+
+  // Small floating accent spheres (olive) for depth
+  const oliveMat = new THREE.MeshStandardMaterial({ color: 0x5E6B3A, metalness: 0.3, roughness: 0.5 });
+  const orbitGroup = new THREE.Group();
+  emblem.add(orbitGroup);
+  for (let i = 0; i < 6; i++) {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 32), oliveMat);
+    const a = (i / 6) * Math.PI * 2;
+    s.position.set(Math.cos(a) * 2.5, Math.sin(a) * 2.5, 0);
+    orbitGroup.add(s);
+  }
+
+  // Drag to rotate
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+  let rotX = 0, rotY = 0;
+  let velX = 0, velY = 0;
+  let autoSpin = true;
+
+  function pointerDown(e) {
+    dragging = true;
+    const p = e.touches ? e.touches[0] : e;
+    lastX = p.clientX;
+    lastY = p.clientY;
+  }
+  function pointerMove(e) {
+    if (!dragging) return;
+    const p = e.touches ? e.touches[0] : e;
+    const dx = p.clientX - lastX;
+    const dy = p.clientY - lastY;
+    velY = dx * 0.005;
+    velX = dy * 0.005;
+    rotY += velY;
+    rotX += velX;
+    lastX = p.clientX;
+    lastY = p.clientY;
+  }
+  function pointerUp() { dragging = false; }
+
+  stage.addEventListener('mousedown', pointerDown);
+  window.addEventListener('mousemove', pointerMove);
+  window.addEventListener('mouseup', pointerUp);
+  stage.addEventListener('touchstart', pointerDown, { passive: true });
+  window.addEventListener('touchmove', pointerMove, { passive: true });
+  window.addEventListener('touchend', pointerUp);
+
+  // Buttons
+  const toggleSpin = document.getElementById('toggleSpin');
+  toggleSpin.addEventListener('click', function () {
+    autoSpin = !autoSpin;
+    toggleSpin.textContent = autoSpin ? 'إيقاف الدوران' : 'تشغيل الدوران';
+  });
+
+  const toggleBg = document.getElementById('toggleBg');
+  let dark = false;
+  toggleBg.addEventListener('click', function () {
+    dark = !dark;
+    document.body.style.background = dark
+      ? 'radial-gradient(circle at 50% 40%, #3B2A1A 0%, #241808 100%)'
+      : 'radial-gradient(circle at 50% 40%, #FFFFFF 0%, #FBF6EE 55%, #F3EAD9 100%)';
+    document.body.style.color = dark ? '#F3EAD9' : '#3B2A1A';
+    toggleBg.textContent = dark ? 'خلفية فاتحة' : 'خلفية غامقة';
+  });
+
+  // Resize
+  window.addEventListener('resize', function () {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Animate
+  function animate() {
+    requestAnimationFrame(animate);
+
+    if (!dragging) {
+      velX *= 0.95;
+      velY *= 0.95;
+      rotY += velY;
+      rotX += velX;
+      if (autoSpin) rotY += 0.005;
+    }
+
+    rotX = Math.max(-0.8, Math.min(0.8, rotX));
+    emblem.rotation.x = rotX;
+    emblem.rotation.y = rotY;
+    emblem.position.y = Math.sin(Date.now() * 0.0015) * 0.08;
+
+    orbitGroup.rotation.z += 0.004;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
